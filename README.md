@@ -1,2 +1,52 @@
-# pricelens
-Compare supplier CSV price lists locally in your browser. Exact SKU matching, issue reports and RU/EN interface.
+# PriceLens
+
+**Compare supplier price lists without uploading them to a server.**
+
+[Open the live demo](https://pricelens-supplier-compare-dec09.frozendisco16.chatgpt.site/) · [Описание на русском](README.ru.md)
+
+![PriceLens comparison report](docs/preview.jpg)
+
+A small browser application for reviewing a new supplier CSV before updating a product catalog. Matches exact SKUs, flags price increases and decreases, and separates rows that cannot safely be compared.
+
+## Try it
+
+Open the demo and select **View ready example**. The included products are fictional; no registration or files are required.
+
+For your own data, select the old and new CSV/TSV files, map their columns, confirm that their price basis is comparable, and run the comparison. Download the comparison and issue reports separately.
+
+## What it handles
+
+- CSV/TSV with quoted delimiters, multiline fields, UTF-8 BOM and Windows-1251 input.
+- Leading zeroes in identifiers and exact decimal price differences using scaled integers.
+- Added, missing, renamed and unchanged products.
+- Duplicate SKUs, invalid prices and missing metadata, with source row numbers.
+- Currency, unit and packaging changes that make prices incomparable.
+- Russian/English interface and CSV exports with formula-like text escaped.
+
+Files are processed in the browser. The application has no analytics, accounts, external dependencies or upload endpoint.
+
+## Run locally
+
+Requires Python 3 for the static server; no Python packages are needed.
+
+```sh
+python -m http.server 8000 --bind 127.0.0.1 --directory dist
+```
+
+Open <http://127.0.0.1:8000>. On Windows, `py` can replace `python`.
+
+## Tests
+
+Requires Node.js 22 or later. No dependency installation is needed.
+
+```sh
+node --test tests/core.test.cjs
+```
+
+Tests cover parsing, exact decimal arithmetic, duplicate and malformed rows, metadata mismatches, export safety and a 25,000-row comparison. GitHub Actions is configured to run the same suite.
+
+## Design and limits
+
+`dist/core.js` contains parsing, validation, comparison and export logic and is usable in both Node and a browser. `dist/app.js` handles file input, column mapping, translation and rendering. `dist/index.html` and `dist/style.css` form the static interface.
+
+This is a portfolio prototype built with AI assistance, not a claim of paid client work. It compares files from one supplier using stable, case-sensitive SKUs. It does not infer equivalent products, convert currencies or units, or read XLSX/PDF/scans. Limits: 25,000 data rows and 8 MiB per file. Closing the page loses the session. Review excluded rows before using the report for a catalog update.

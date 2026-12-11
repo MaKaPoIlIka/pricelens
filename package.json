@@ -1,0 +1,8 @@
+{
+  "name": "pricelens",
+  "version": "0.1.1",
+  "private": true,
+  "description": "Local-first supplier CSV price comparison in the browser",
+  "scripts": { "test": "node --test tests/core.test.cjs" },
+  "engines": { "node": ">=22" }
+}
