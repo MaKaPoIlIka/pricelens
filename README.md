@@ -14,6 +14,8 @@ Open the demo and select **View ready example**. The included products are ficti
 
 For your own data, select the old and new CSV/TSV files, map their columns, confirm that their price basis is comparable, and run the comparison. Download the comparison and issue reports separately.
 
+Replace both demo files before comparing your own data. Mixed real/demo inputs are blocked. Recalculating the sample keeps its fictional-data label; demo download filenames start with `pricelens-demo-`.
+
 ## What it handles
 
 - CSV/TSV with quoted delimiters, multiline fields, UTF-8 BOM and Windows-1251 input.
@@ -40,10 +42,14 @@ Open <http://127.0.0.1:8000>. On Windows, `py` can replace `python`.
 Requires Node.js 22 or later. No dependency installation is needed.
 
 ```sh
-node --test tests/core.test.cjs
+node scripts/verify.cjs
 ```
 
-Tests cover parsing, exact decimal arithmetic, duplicate and malformed rows, metadata mismatches, export safety and a 25,000-row comparison. GitHub Actions is configured to run the same suite.
+This command checks application syntax and runs the same suites as GitHub Actions, with no package installation. Tests cover parsing, decimal arithmetic, duplicate and malformed rows, metadata mismatches, export safety and a 25,000-row comparison. Seeded batches check 2,048 generated price pairs against integer-cent expectations, with reordered inputs. Core logic also runs in a realm without browser or Node imports, and frozen inputs detect accidental mutation.
+
+The lightweight controller fixture checks one-click demos in both languages, upload transitions, mixed-input rejection, download labels and optional scrolling/focus failures. It does not replace a real-browser layout/accessibility check. To smoke-test locally: open the demo, recalculate it, select only one real CSV and confirm comparison is blocked, then select both real files and verify comparison and export.
+
+The verification approach follows [Lauren Tan's talk](https://www.youtube.com/watch?v=O_zcc6Xl12g&t=550s): turn corrections into executable checks (09:10), inspect evidence (09:40), and use property-based checks where useful (11:35). These checks establish software behavior; customer demand still needs separate validation.
 
 ## Design and limits
 
