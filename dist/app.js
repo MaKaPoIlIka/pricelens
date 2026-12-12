@@ -15,6 +15,8 @@
     ru:{NO_DELIMITER:'Не определён разделитель. Выберите его вручную; нужно минимум два столбца.',EMPTY_FILE:'Файл пуст.',FILE_TOO_LARGE:'Файл больше 8 МБ.',TOO_MANY_ROWS:'В файле больше 25 000 строк данных.',TOO_FEW_COLUMNS:'Нужно минимум два столбца.',EMPTY_HEADER:'В заголовке есть пустой столбец.',DUPLICATE_HEADER:'Названия столбцов повторяются. Сделайте заголовки уникальными.',NO_DATA:'После заголовка нет данных.',UNCLOSED_QUOTE:'Не закрыта кавычка в CSV.',AFTER_QUOTE:'Недопустимый символ после закрывающей кавычки.',UNEXPECTED_QUOTE:'Кавычка внутри неэкранированного поля.',MAPPING_REQUIRED:'Укажите столбцы артикула и цены в обоих файлах.',MAPPING_REUSED:'Один столбец выбран для нескольких полей.',PAIR_MAPPING:'Валюту, единицу и упаковку нужно выбрать в обоих файлах или ни в одном.',CONFIRM_BASIS:'Подтвердите одинаковые условия цены.',COLUMN_COUNT:'Число столбцов отличается от заголовка',EMPTY_SKU:'Пустой артикул',DUPLICATE_SKU:'Дублирующийся артикул: все его строки исключены',EMPTY_NUMBER:'Цена не указана',INVALID_NUMBER:'Цена не соответствует выбранному формату',NEGATIVE_PRICE:'Отрицательная цена',NUMBER_TOO_LARGE:'Слишком большое значение цены',EMPTY_METADATA:'Пустое значение сопоставляемого поля',BAD_ENCODING:'Не удалось прочитать кодировку. Попробуйте Windows-1251 или экспорт CSV UTF-8.',UNSUPPORTED:'Поддерживаются только CSV, TSV и TXT. Экспортируйте Excel в CSV UTF-8.',GENERIC:'Не удалось обработать файл. Проверьте формат и попробуйте снова.'},
     en:{NO_DELIMITER:'Delimiter not detected. Choose it manually; at least two columns are required.',EMPTY_FILE:'The file is empty.',FILE_TOO_LARGE:'The file exceeds 8 MB.',TOO_MANY_ROWS:'The file exceeds 25,000 data rows.',TOO_FEW_COLUMNS:'At least two columns are required.',EMPTY_HEADER:'A header is empty.',DUPLICATE_HEADER:'Duplicate column names. Use unique headers.',NO_DATA:'No data rows after the header.',UNCLOSED_QUOTE:'An opening quote is not closed.',AFTER_QUOTE:'Unexpected character after a closing quote.',UNEXPECTED_QUOTE:'Unexpected quote in an unquoted field.',MAPPING_REQUIRED:'Map SKU and price columns in both files.',MAPPING_REUSED:'The same column is mapped to multiple fields.',PAIR_MAPPING:'Map currency, unit and pack in both files or neither.',CONFIRM_BASIS:'Confirm the same price basis.',COLUMN_COUNT:'Column count differs from the header',EMPTY_SKU:'Empty SKU',DUPLICATE_SKU:'Duplicate SKU: all matching rows excluded',EMPTY_NUMBER:'Missing price',INVALID_NUMBER:'Price does not match the selected number format',NEGATIVE_PRICE:'Negative price',NUMBER_TOO_LARGE:'Price is too large',EMPTY_METADATA:'Mapped metadata is empty',BAD_ENCODING:'Cannot decode this encoding. Try Windows-1251 or export as CSV UTF-8.',UNSUPPORTED:'Only CSV, TSV and TXT are supported. Export Excel as CSV UTF-8.',GENERIC:'Could not process the file. Check its format and try again.'}
   };
+  errors.ru.MIXED_INPUTS='Загрузите оба своих файла: нельзя сравнивать реальный прайс с демонстрационным.';
+  errors.en.MIXED_INPUTS='Load both of your files: a real price list cannot be compared with a demo file.';
   let lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ru';
   const state = { old:{doc:null,map:null,file:null,name:'',format:'comma',token:0,raw:null}, new:{doc:null,map:null,file:null,name:'',format:'comma',token:0,raw:null}, result:null, limit:200 };
   const t = key => texts[lang][key] || key;
@@ -166,8 +168,11 @@
   });
   function comparePrices(isDemo=false) {
     try {
-      state.result=C.compare(state.old.doc,state.new.doc,state.old.map,state.new.map,{confirmBasis:isDemo||$('confirm-basis').checked,oldFormat:state.old.format,newFormat:state.new.format});
-      state.resultIsDemo=isDemo;
+      const oldIsDemo=state.old.raw!==null,newIsDemo=state.new.raw!==null;
+      if(oldIsDemo!==newIsDemo) throw {code:'MIXED_INPUTS'};
+      const usesDemo=oldIsDemo&&newIsDemo;
+      state.result=C.compare(state.old.doc,state.new.doc,state.old.map,state.new.map,{confirmBasis:(isDemo&&usesDemo)||$('confirm-basis').checked,oldFormat:state.old.format,newFormat:state.new.format});
+      state.resultIsDemo=usesDemo;
       state.limit=200;$('search').value='';$('status-filter').innerHTML='';$('global-message').hidden=true;renderResult();
     } catch(e) {state.result=null;$('results').hidden=true;$('global-message').textContent=errorText(e);$('global-message').hidden=false;return;}
     // Scrolling is optional: a browser animation issue must not discard the report.
@@ -179,8 +184,9 @@
   $('search').addEventListener('input',()=>{state.limit=200;renderRows();});
   $('status-filter').addEventListener('change',()=>{state.limit=200;renderRows();});
   $('show-more').addEventListener('click',()=>{state.limit+=200;renderRows();});
-  $('export-csv').addEventListener('click',()=>{if(state.result)download('pricelens-comparison.csv',C.exportCSV(state.result),'text/csv;charset=utf-8');});
-  $('export-issues').addEventListener('click',()=>{if(state.result)download('pricelens-issues.csv',C.exportIssuesCSV(state.result),'text/csv;charset=utf-8');});
-  $('export-html').addEventListener('click',()=>{if(state.result)download('pricelens-report.html',reportHTML(),'text/html;charset=utf-8');});
+  const downloadName = suffix => `pricelens-${state.resultIsDemo?'demo-':''}${suffix}`;
+  $('export-csv').addEventListener('click',()=>{if(state.result)download(downloadName('comparison.csv'),C.exportCSV(state.result),'text/csv;charset=utf-8');});
+  $('export-issues').addEventListener('click',()=>{if(state.result)download(downloadName('issues.csv'),C.exportIssuesCSV(state.result),'text/csv;charset=utf-8');});
+  $('export-html').addEventListener('click',()=>{if(state.result)download(downloadName('report.html'),reportHTML(),'text/html;charset=utf-8');});
   renderLanguage();updateButton();
 })();
